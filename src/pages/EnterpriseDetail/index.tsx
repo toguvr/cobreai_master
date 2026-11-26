@@ -17,6 +17,7 @@ import { getErrorMessage, getErrorStatus } from '../../utils/errors';
 import { formatCpf } from '../../utils/format';
 import type { Enterprise, EnterpriseMember, EnterpriseRole } from '../../types';
 import { EnterpriseMark } from '../Enterprises';
+import EnterpriseTabs from '../../components/EnterpriseTabs';
 import AddMemberModal from './AddMemberModal';
 
 export default function EnterpriseDetail() {
@@ -133,6 +134,8 @@ export default function EnterpriseDetail() {
           Adicionar usuário
         </Button>
       </div>
+
+      <EnterpriseTabs enterpriseId={enterprise.id} />
 
       <section className="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white">
         {members.length === 0 ? (

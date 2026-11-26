@@ -4,6 +4,8 @@ import AppLayout from '../layouts/AppLayout';
 import Login from '../pages/Login';
 import Enterprises from '../pages/Enterprises';
 import EnterpriseDetail from '../pages/EnterpriseDetail';
+import ReportPage from '../pages/Report';
+import Reports from '../pages/Reports';
 
 function RequireAuth({ children }: { children: React.ReactElement }) {
   const { user } = useAuth();
@@ -28,6 +30,8 @@ export default function AppRoutes() {
       >
         <Route path="/empresas" element={<Enterprises />} />
         <Route path="/empresas/:enterpriseId" element={<EnterpriseDetail />} />
+        <Route path="/empresas/:enterpriseId/relatorio" element={<ReportPage />} />
+        <Route path="/relatorios" element={<Reports />} />
       </Route>
       <Route path="*" element={<Navigate to="/empresas" replace />} />
     </Routes>

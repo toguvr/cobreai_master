@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
-import { Building2, LogOut, ShieldAlert } from 'lucide-react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Building2, FileText, LogOut, ShieldAlert } from 'lucide-react';
 import { useAuth } from '../hooks/auth';
 import { checkMasterAccess } from '../services/master';
 import { getErrorStatus } from '../utils/errors';
@@ -12,6 +12,7 @@ type AccessState = 'checking' | 'granted' | 'denied';
 
 export default function AppLayout() {
   const { user, signOut } = useAuth();
+  const location = useLocation();
   const [access, setAccess] = useState<AccessState>('checking');
 
   // O acesso pode ter sido revogado depois do login: confere a cada abertura.
@@ -66,19 +67,25 @@ export default function AppLayout() {
           </NavLink>
 
           <nav className="flex gap-1 text-sm">
-            <NavLink
-              to="/empresas"
-              className={({ isActive }) =>
-                `flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition ${
-                  isActive
-                    ? 'bg-brand-50 text-brand-800'
-                    : 'text-slate-600 hover:bg-slate-100'
-                }`
-              }
-            >
-              <Building2 className="size-4" />
-              Empresas
-            </NavLink>
+            {[
+              { to: '/empresas', label: 'Empresas', icon: Building2 },
+              { to: '/relatorios', label: 'Relatórios', icon: FileText },
+            ].map(item => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className={({ isActive }) =>
+                  `flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition ${
+                    isActive || (item.to === '/relatorios' && /\/relatorio$/.test(location.pathname))
+                      ? 'bg-brand-50 text-brand-800'
+                      : 'text-slate-600 hover:bg-slate-100'
+                  }`
+                }
+              >
+                <item.icon className="size-4" />
+                <span className="hidden sm:inline">{item.label}</span>
+              </NavLink>
+            ))}
           </nav>
 
           <div className="ml-auto flex items-center gap-3">
