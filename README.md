@@ -30,5 +30,14 @@ SELECT id FROM users WHERE email = 'pessoa@exemplo.com';
 - **Empresa**: usuários vinculados, troca de papel (Administrador / Visualizador),
   remoção, e adicionar usuário buscando por nome, e-mail ou CPF.
 
+- **Relatório de fechamento** (aba da empresa, ou menu Relatórios): gera o
+  relatório mensal de faturamento em .docx.
+  - *Modelo fixo*: emissor, logo, contrato, unidade, assinatura e de quais
+    hospitais e especialidades saem os números de cada empresa médica (coluna).
+  - *Gerar*: competência, NFSe, data, reuniões e textos do mês. Os indicadores
+    vêm calculados dos plantões (e podem ser ajustados); os apontamentos são
+    sugeridos a partir dos dados.
+  - *Histórico*: cada relatório gerado fica salvo com os números da época.
+
 Remover um usuário que também é médico credenciado na empresa tira só o acesso
 ao hub; o credenciamento continua.
