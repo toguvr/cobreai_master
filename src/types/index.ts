@@ -48,3 +48,22 @@ export const ROLE_LABELS: Record<EnterpriseRole, string> = {
   org_admin: 'Administrador',
   org_viewer: 'Visualizador',
 };
+
+export interface MasterHospital {
+  id: string;
+  name: string;
+  cidade: string | null;
+  uf: string | null;
+  linked_at: string | null;
+}
+
+export interface NewHospitalInput {
+  name: string;
+  cep?: string;
+  logradouro?: string;
+  numero?: string;
+  complemento?: string;
+  bairro?: string;
+  cidade?: string;
+  uf?: string;
+}
