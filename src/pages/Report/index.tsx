@@ -5,7 +5,7 @@ import Button from '../../components/Button';
 import EnterpriseTabs from '../../components/EnterpriseTabs';
 import { EmptyState, ErrorState, Loading } from '../../components/PageState';
 import { getEnterprise } from '../../services/master';
-import { getReport, getReportTemplate, listReports } from '../../services/reports';
+import { getReport, getReportTemplate, listReports, refreshReportSignature } from '../../services/reports';
 import { getErrorMessage } from '../../utils/errors';
 import { useToast } from '../../hooks/toast';
 import type { Enterprise } from '../../types';
@@ -19,6 +19,9 @@ import { EnterpriseMark } from '../Enterprises';
 import TemplateForm from './TemplateForm';
 import GenerateForm from './GenerateForm';
 import History from './History';
+import SendSignatureModal from './SendSignatureModal';
+import SignatureBadge, { canSend } from './SignatureBadge';
+import { Send } from 'lucide-react';
 
 type Tab = 'gerar' | 'modelo' | 'historico';
 const TABS: { id: Tab; label: string }[] = [
@@ -40,6 +43,9 @@ export default function ReportPage() {
   const [reopen, setReopen] = useState<SavedReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [formKey, setFormKey] = useState(0);
+  const [sendingId, setSendingId] = useState<string | null>(null);
+  const [refreshingId, setRefreshingId] = useState<string | null>(null);
+  const [lastGeneratedId, setLastGeneratedId] = useState<string | null>(null);
 
   const loadReports = useCallback(async () => {
     const list = await listReports(enterpriseId);
@@ -72,13 +78,28 @@ export default function ReportPage() {
 
   function goTo(next: Tab) {
     setReopen(null);
+    setLastGeneratedId(null);
     setParams(next === 'gerar' ? {} : { aba: next });
+  }
+
+  async function refreshStatus(id: string) {
+    setRefreshingId(id);
+    try {
+      const signature = await refreshReportSignature(enterpriseId, id);
+      setReports(list => list.map(r => (r.id === id ? { ...r, signature } : r)));
+      setReopen(r => (r && r.id === id ? { ...r, signature } : r));
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Não foi possível consultar o status.'));
+    } finally {
+      setRefreshingId(null);
+    }
   }
 
   async function openReport(id: string) {
     try {
       const report = await getReport(enterpriseId, id);
       setReopen(report);
+      setLastGeneratedId(null);
       setFormKey(k => k + 1);
       setParams({});
     } catch (err) {
@@ -115,14 +136,48 @@ export default function ReportPage() {
       </div>
 
       {tab === 'modelo' && (
-        <TemplateForm enterpriseId={enterprise.id} initial={template.config}
+        <TemplateForm enterpriseId={enterprise.id} initial={template.config} signature={template.signature}
           onSaved={config => {
-            setTemplate({ config, configured: true, updated_at: new Date().toISOString() });
+            setTemplate(t => ({ ...t!, config, configured: true, updated_at: new Date().toISOString() }));
             setFormKey(k => k + 1);
           }} />
       )}
 
-      {tab === 'historico' && <History reports={reports} onOpen={openReport} />}
+      {tab === 'historico' && (
+        <History reports={reports} refreshingId={refreshingId} onOpen={openReport}
+          onSend={setSendingId} onRefresh={refreshStatus} />
+      )}
+
+      {tab === 'gerar' && (() => {
+        // Relatório em foco: o reaberto do histórico ou o que acabou de ser gerado.
+        const focusId = reopen?.id ?? lastGeneratedId;
+        const focus = focusId ? reports.find(r => r.id === focusId) : undefined;
+        if (!focus) return null;
+        return (
+          <div className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-brand-200 bg-brand-50 p-4">
+            <div className="flex-1 text-sm">
+              <p className="flex items-center gap-2 font-medium text-brand-900">
+                Assinatura <SignatureBadge signature={focus.signature} />
+              </p>
+              <p className="text-brand-800/80">
+                {focus.signature.envelope_id
+                  ? `Enviado para ${focus.signature.signer_email}.`
+                  : `O relatório está salvo. Envie para assinatura pelo ${template.signature.provider === 'docusign' ? 'DocuSign' : 'ClickSign'} da empresa.`}
+              </p>
+            </div>
+            {focus.signature.envelope_id && (
+              <Button variant="secondary" onClick={() => refreshStatus(focus.id)} loading={refreshingId === focus.id}>
+                Atualizar status
+              </Button>
+            )}
+            {canSend(focus.signature) && (
+              <Button onClick={() => setSendingId(focus.id)}>
+                <Send className="size-4" /> {focus.signature.envelope_id ? 'Reenviar' : 'Enviar para assinatura'}
+              </Button>
+            )}
+          </div>
+        );
+      })()}
 
       {tab === 'gerar' &&
         (!template.configured ? (
@@ -132,8 +187,17 @@ export default function ReportPage() {
         ) : (
           <GenerateForm key={`${formKey}-${reopen?.id ?? 'novo'}`} enterpriseId={enterprise.id}
             enterpriseTitle={enterprise.title} template={template.config} reopen={reopen}
-            previousInputs={previousInputs} onGenerated={() => loadReports()} />
+            previousInputs={previousInputs}
+            onGenerated={id => { setLastGeneratedId(id); loadReports(); }} />
         ))}
+      <SendSignatureModal enterpriseId={enterprise.id} reportId={sendingId} signature={template.signature}
+        currentTemplate={template.config} onClose={() => setSendingId(null)}
+        onSent={(id, signature) => {
+          setSendingId(null);
+          setReports(list => list.map(r => (r.id === id ? { ...r, signature } : r)));
+          setReopen(r => (r && r.id === id ? { ...r, signature } : r));
+          toast.success(`Enviado para assinatura: ${signature.signer_email}.`);
+        }} />
     </div>
   );
 }

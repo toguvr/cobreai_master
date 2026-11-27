@@ -19,15 +19,43 @@ export interface ReportTemplateConfig {
   management_contract_number: string;
   signer_name: string;
   signer_role: string;
+  signer_email: string;
+  signer_document: string;
   hospital_ids: string[];
   columns: ReportColumnConfig[];
+}
+
+export type SignatureProvider = 'clicksign' | 'docusign';
+
+export interface SignatureConfig {
+  provider: SignatureProvider;
+  configured: boolean;
 }
 
 export interface ReportTemplateResponse {
   config: ReportTemplateConfig;
   configured: boolean;
   updated_at: string | null;
+  signature: SignatureConfig;
 }
+
+export type SignatureStatus = 'sent' | 'signed' | 'canceled' | 'declined' | 'draft' | 'unknown';
+
+export interface ReportSignature {
+  provider: SignatureProvider | null;
+  envelope_id: string | null;
+  status: SignatureStatus | null;
+  raw_status: string | null;
+  signer_name: string | null;
+  signer_email: string | null;
+  sent_at: string | null;
+  status_checked_at: string | null;
+}
+
+export const PROVIDER_LABELS: Record<SignatureProvider, string> = {
+  clicksign: 'ClickSign',
+  docusign: 'DocuSign',
+};
 
 export interface ColumnIndicators {
   doctors: number;
@@ -110,12 +138,14 @@ export interface SavedReportSummary {
   competence: string;
   invoice_number: string | null;
   created_at: string;
+  signature: ReportSignature;
 }
 
 export interface SavedReport {
   id: string;
   competence: string;
   created_at: string;
+  signature: ReportSignature;
   data: {
     template: ReportTemplateConfig;
     computed: ReportData;

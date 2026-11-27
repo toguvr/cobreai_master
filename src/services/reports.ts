@@ -3,6 +3,7 @@ import type {
   ExpertiseOption,
   HospitalOption,
   ReportData,
+  ReportSignature,
   ReportTemplateConfig,
   ReportTemplateResponse,
   SavedReport,
@@ -57,4 +58,24 @@ export async function saveReport(
 ) {
   const { data: res } = await api.post<{ id: string }>(`${base(enterpriseId)}/reports`, { competence, data });
   return res;
+}
+
+export async function sendReportForSignature(
+  enterpriseId: string,
+  reportId: string,
+  pdfBase64: string,
+  filename: string,
+) {
+  const { data } = await api.post<ReportSignature>(
+    `${base(enterpriseId)}/reports/${reportId}/signature`,
+    { pdf_base64: pdfBase64, filename },
+  );
+  return data;
+}
+
+export async function refreshReportSignature(enterpriseId: string, reportId: string) {
+  const { data } = await api.post<ReportSignature>(
+    `${base(enterpriseId)}/reports/${reportId}/signature/refresh`,
+  );
+  return data;
 }

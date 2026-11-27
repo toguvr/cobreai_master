@@ -37,7 +37,7 @@ interface Props {
   reopen?: SavedReport | null;
   /** Último relatório gerado, para herdar textos que costumam se repetir. */
   previousInputs?: Partial<ReportInputs>;
-  onGenerated: () => void;
+  onGenerated: (reportId: string) => void;
 }
 
 function lastMonth(): string {
@@ -68,6 +68,7 @@ export default function GenerateForm({
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [generatingPdf, setGeneratingPdf] = useState(false);
 
   const load = useCallback(
     async (target: string) => {
@@ -117,6 +118,10 @@ export default function GenerateForm({
     set('meetings', inputs!.meetings.map((m, i) => (i === index ? { ...m, ...patch } : m)));
   }
 
+  function fileBase() {
+    return `Relatorio_comercial_-_${slug(template.issuer_name || enterpriseTitle)}_-_${slug(template.unit_acronym || template.unit_name)}_-_${monthName(inputs!.competence).slice(0, 3).toUpperCase()}-${inputs!.competence.slice(0, 4)}`;
+  }
+
   async function handleGenerate() {
     if (!inputs || !data) return;
     if (!inputs.invoice_number.trim()) {
@@ -135,20 +140,38 @@ export default function GenerateForm({
       const blob = await renderDocx(blocks);
       // Guarda o que foi gerado antes de baixar: o histórico é o registro.
       if (!reopen) {
-        await saveReport(enterpriseId, inputs.competence, { template, computed: data, inputs });
-        onGenerated();
+        const saved = await saveReport(enterpriseId, inputs.competence, { template, computed: data, inputs });
+        onGenerated(saved.id);
       }
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Relatorio_comercial_-_${slug(template.issuer_name || enterpriseTitle)}_-_${slug(template.unit_acronym || template.unit_name)}_-_${monthName(inputs.competence).slice(0, 3).toUpperCase()}-${inputs.competence.slice(0, 4)}.docx`;
+      a.download = `${fileBase()}.docx`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      toast.success(reopen ? 'Documento baixado.' : 'Relatório gerado e salvo no histórico.');
+      toast.success(reopen ? 'Documento baixado.' : 'Relatório gerado e salvo. Já pode enviar para assinatura.');
     } catch (err) {
       toast.error(getErrorMessage(err, 'Não foi possível gerar o documento.'));
     } finally {
       setGenerating(false);
+    }
+  }
+
+  async function handlePdf() {
+    setGeneratingPdf(true);
+    try {
+      const { renderPdf } = await import('../../report/pdf');
+      const blob = await renderPdf(blocks);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${fileBase()}.pdf`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Não foi possível gerar o PDF.'));
+    } finally {
+      setGeneratingPdf(false);
     }
   }
 
@@ -334,6 +357,9 @@ export default function GenerateForm({
       <div className="sticky bottom-0 -mx-4 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-slate-50/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border">
         <Button variant="secondary" onClick={() => setPreview(p => !p)}>
           <Eye className="size-4" /> {preview ? 'Ocultar prévia' : 'Pré-visualizar'}
+        </Button>
+        <Button variant="secondary" onClick={handlePdf} loading={generatingPdf} disabled={competence !== inputs.competence}>
+          <Download className="size-4" /> PDF
         </Button>
         <Button onClick={handleGenerate} loading={generating} disabled={competence !== inputs.competence}>
           <Download className="size-4" /> {reopen ? 'Baixar .docx' : 'Gerar relatório (.docx)'}

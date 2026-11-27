@@ -150,6 +150,8 @@ export function emptyTemplate(): ReportTemplateConfig {
     management_contract_number: '',
     signer_name: '',
     signer_role: '',
+    signer_email: '',
+    signer_document: '',
     hospital_ids: [],
     columns: [],
   };

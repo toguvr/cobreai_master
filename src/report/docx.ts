@@ -17,6 +17,7 @@ import {
   type ParagraphChild,
 } from 'docx';
 import type { Block, Cell } from './model';
+import { SIGNATURE_ANCHOR } from './anchor';
 
 const FONT = 'Arial';
 const TEXT = '333333';
@@ -162,7 +163,10 @@ export async function renderDocx(blocks: Block[]): Promise<Blob> {
         children.push(new Paragraph({ spacing: { after: 240 }, children: [] }));
         break;
       case 'signature':
-        children.push(new Paragraph({ spacing: { before: 900 }, children: [run('_'.repeat(40), { color: '999999' })] }));
+        // Âncora invisível (branca) para o DocuSign posicionar a assinatura,
+        // inclusive se o .docx for editado e exportado em PDF.
+        children.push(new Paragraph({ spacing: { before: 700 }, children: [run(SIGNATURE_ANCHOR, { size: 12, color: 'FFFFFF' })] }));
+        children.push(new Paragraph({ children: [run('_'.repeat(40), { color: '999999' })] }));
         if (b.name) children.push(new Paragraph({ children: [run(b.name, { bold: true })] }));
         if (b.role) children.push(new Paragraph({ children: [run(b.role)] }));
         children.push(new Paragraph({ spacing: { before: 120 }, children: [run(b.issuer, { italics: true, color: MUTED })] }));

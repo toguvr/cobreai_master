@@ -16,17 +16,20 @@ import type {
   HospitalOption,
   ReportColumnConfig,
   ReportTemplateConfig,
+  SignatureConfig,
 } from '../../report/types';
+import { PROVIDER_LABELS } from '../../report/types';
 
 interface Props {
   enterpriseId: string;
   initial: ReportTemplateConfig;
+  signature: SignatureConfig;
   onSaved: (config: ReportTemplateConfig) => void;
 }
 
 const MAX_LOGO_BYTES = 700 * 1024;
 
-export default function TemplateForm({ enterpriseId, initial, onSaved }: Props) {
+export default function TemplateForm({ enterpriseId, initial, signature, onSaved }: Props) {
   const toast = useToast();
   const [config, setConfig] = useState<ReportTemplateConfig>(initial);
   const [hospitals, setHospitals] = useState<HospitalOption[] | null>(null);
@@ -130,6 +133,9 @@ export default function TemplateForm({ enterpriseId, initial, onSaved }: Props) 
     event.preventDefault();
     setError(null);
     if (!config.issuer_name.trim()) return setError('Informe o nome do emissor.');
+    if (config.signer_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(config.signer_email.trim())) {
+      return setError('E-mail de quem assina inválido.');
+    }
     if (!config.hospital_ids.length) return setError('Escolha ao menos um hospital.');
     if (!config.columns.length) return setError('Adicione ao menos uma empresa médica.');
     const empty = config.columns.find(c => !c.name.trim() || !c.expertise_ids.length);
@@ -218,12 +224,19 @@ export default function TemplateForm({ enterpriseId, initial, onSaved }: Props) 
         </div>
       </Section>
 
-      <Section title="Assinatura">
+      <Section
+        title="Assinatura"
+        description={`O relatório vai para assinatura pelo ${PROVIDER_LABELS[signature.provider]} desta empresa${signature.configured ? '' : ' — ainda não configurado no hub (Configurações → Contratos)'}.`}
+      >
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField label="Nome de quem assina" name="signer_name"
             value={config.signer_name} onChange={e => set('signer_name', e.target.value)} />
           <TextField label="Cargo" name="signer_role" placeholder="Diretor Administrativo - Sócio Administrador"
             value={config.signer_role} onChange={e => set('signer_role', e.target.value)} />
+          <TextField label="E-mail de quem assina" name="signer_email" type="email" hint="Recebe o envelope para assinar."
+            value={config.signer_email} onChange={e => set('signer_email', e.target.value)} />
+          <TextField label="CPF de quem assina" name="signer_document" hint="Opcional. No ClickSign, faz o signatário confirmar o CPF."
+            inputMode="numeric" value={config.signer_document} onChange={e => set('signer_document', e.target.value)} />
         </div>
       </Section>
 
